@@ -1,0 +1,113 @@
+import unittest
+
+class ToDoList:
+    def __init__(self):
+        self.tasks = []
+        self.next_id = 1
+
+    def add_task(self, name, description):
+        if not name.strip():
+            raise ValueError("Nome da tarefa não pode ser vazio")
+        task = {'id': self.next_id, 'name': name.strip(), 'description': description.strip(), 'status': 'em andamento'}
+        self.tasks.append(task)
+        self.next_id += 1
+        return task['id']
+
+    def _find_task(self, task_id):
+        for task in self.tasks:
+            if task['id'] == task_id:
+                return task
+        raise ValueError("Tarefa não encontrada")
+
+    def mark_completed(self, task_id):
+        task = self._find_task(task_id)
+        if task['status'] != 'concluída':
+            task['status'] = 'concluída'
+
+    def mark_in_progress(self, task_id):
+        task = self._find_task(task_id)
+        if task['status'] == 'concluída':
+            raise ValueError("Não é possível marcar como 'em andamento' uma tarefa já concluída")
+        task['status'] = 'em andamento'
+
+    def edit_task(self, task_id, new_name, new_description):
+        task = self._find_task(task_id)
+        if not new_name.strip():
+            raise ValueError("Novo nome da tarefa não pode ser vazio")
+        task['name'] = new_name.strip()
+        task['description'] = new_description.strip()
+
+    def delete_task(self, task_id):
+        task = self._find_task(task_id)
+        self.tasks.remove(task)
+
+class TestToDoList(unittest.TestCase):
+    def test_01_add_valid_task(self):
+        todo = ToDoList()
+        task_id = todo.add_task("Tarefa 1", "Descrição da tarefa 1")
+        self.assertEqual(len(todo.tasks), 1)
+        self.assertEqual(todo.tasks[0]['id'], task_id)
+        self.assertEqual(todo.tasks[0]['name'], "Tarefa 1")
+        self.assertEqual(todo.tasks[0]['description'], "Descrição da tarefa 1")
+        self.assertEqual(todo.tasks[0]['status'], "em andamento")
+
+    def test_02_add_empty_name(self):
+        todo = ToDoList()
+        with self.assertRaises(ValueError):
+            todo.add_task("", "Descrição")
+        with self.assertRaises(ValueError):
+            todo.add_task("   ", "Descrição")
+        self.assertEqual(len(todo.tasks), 0)
+    def test_03_mark_completed(self):
+        todo = ToDoList()
+        task_id = todo.add_task("Tarefa 1", "Desc")
+        todo.mark_completed(task_id)
+        self.assertEqual(todo.tasks[0]['status'], "concluída")
+
+    def test_04_mark_already_completed(self):
+        todo = ToDoList()
+        task_id = todo.add_task("Tarefa 1", "Desc")
+        todo.mark_completed(task_id)
+        todo.mark_completed(task_id) 
+        self.assertEqual(todo.tasks[0]['status'], "concluída")
+
+    def test_05_mark_in_progress(self):
+        todo = ToDoList()
+        task_id = todo.add_task("Tarefa 1", "Desc")
+        todo.mark_in_progress(task_id) 
+        self.assertEqual(todo.tasks[0]['status'], "em andamento")
+
+    def test_06_mark_in_progress_completed_task(self):
+        todo = ToDoList()
+        task_id = todo.add_task("Tarefa 1", "Desc")
+        todo.mark_completed(task_id)
+        with self.assertRaises(ValueError):
+            todo.mark_in_progress(task_id)
+        self.assertEqual(todo.tasks[0]['status'], "concluída") 
+
+    def test_07_edit_task(self):
+        todo = ToDoList()
+        task_id = todo.add_task("Old Name", "Old Desc")
+        todo.edit_task(task_id, "New Name", "New Desc")
+        self.assertEqual(todo.tasks[0]['name'], "New Name")
+        self.assertEqual(todo.tasks[0]['description'], "New Desc")
+
+    def test_08_edit_nonexistent(self):
+        todo = ToDoList()
+        with self.assertRaises(ValueError):
+            todo.edit_task(999, "Name", "Desc")
+
+    def test_09_delete_task(self):
+        todo = ToDoList()
+        task_id = todo.add_task("Tarefa", "Desc")
+        self.assertEqual(len(todo.tasks), 1)
+        todo.delete_task(task_id)
+        self.assertEqual(len(todo.tasks), 0)
+
+    def test_10_delete_nonexistent(self):
+        todo = ToDoList()
+        with self.assertRaises(ValueError):
+            todo.delete_task(999)
+
+if __name__ == '__main__':
+    unittest.main()
